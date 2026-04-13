@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}CineMatch AI — Movie Recommender{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <h1 class="hero-title">Discover Your Next<br><span class="gradient-text">Favorite Movie</span></h1>
+    <p class="hero-sub">AI-powered recommendations from 4,800+ movies using TF-IDF & Cosine Similarity</p>
+
+    <div class="search-box" id="searchBox">
+      <div class="search-inner">
+        <span class="search-icon">🎯</span>
+        <input type="text" id="movieInput" placeholder="Type a movie title... (e.g. Inception, Avatar)" autocomplete="off">
+        <button id="searchBtn" onclick="searchMovie()">Get Recommendations</button>
+      </div>
+      <div id="autocomplete" class="autocomplete-list hidden"></div>
+    </div>
+    {% if not user %}
+    <p class="hero-note">💡 <a href="/signup">Sign up</a> to save your recommendation history</p>
+    {% endif %}
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<section class="stats-strip">
+  <div class="stat-item"><span class="stat-num">{{ stats.total_movies }}</span><span class="stat-label">Movies</span></div>
+  <div class="stat-item"><span class="stat-num">{{ stats.avg_rating }}</span><span class="stat-label">Avg Rating</span></div>
+  <div class="stat-item"><span class="stat-num">{{ stats.top_genre }}</span><span class="stat-label">Top Genre</span></div>
+  <div class="stat-item"><span class="stat-num">{{ stats.top_year }}</span><span class="stat-label">Most Active Year</span></div>
+</section>
+
+<!-- RESULTS SECTION -->
+<section class="results-section hidden" id="resultsSection">
+  <div class="container">
+    <div class="results-header">
+      <div>
+        <h2>Recommendations for <span id="queryTitle" class="gradient-text"></span></h2>
+        <p id="queryMeta" class="results-meta"></p>
+      </div>
+      <button class="btn-clear" onclick="clearResults()">✕ Clear</button>
+    </div>
+    <div class="movies-grid" id="resultsGrid"></div>
+  </div>
+</section>
+
+<!-- LOADER -->
+<div id="loader" class="loader hidden">
+  <div class="loader-inner">
+    <div class="spinner"></div>
+    <p>Finding best matches...</p>
+  </div>
+</div>
+
+<!-- POPULAR MOVIES -->
+<section class="popular-section">
+  <div class="container">
+    <h2 class="section-title">🔥 Trending & Popular</h2>
+    <p class="section-sub">Most popular movies in our dataset — click any to get recommendations!</p>
+    <div class="movies-grid">
+      {% for m in popular %}
+      <div class="movie-card" onclick="quickSearch('{{ m.title|replace("'","\\'")|replace('"','') }}')">
+        <div class="card-poster">
+          <span class="poster-initial">{{ m.title[0] }}</span>
+          <div class="card-rating">⭐ {{ m.rating }}</div>
+        </div>
+        <div class="card-info">
+          <h3 class="card-title">{{ m.title }}</h3>
+          <div class="card-meta">
+            <span>📅 {{ m.year }}</span>
+          </div>
+          <div class="card-genres">
+            {% for g in m.genres[:3] %}<span class="genre-tag">{{ g }}</span>{% endfor %}
+          </div>
+          <p class="card-overview">{{ m.overview }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- GENRE CHART -->
+<section class="chart-section">
+  <div class="container">
+    <h2 class="section-title">📊 Dataset EDA — Genre Distribution</h2>
+    <div class="chart-wrap">
+      <canvas id="genreChart" width="700" height="350"></canvas>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const genreData = {{ stats.genre_counts | tojson }};
+const ctx = document.getElementById('genreChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: Object.keys(genreData),
+    datasets: [{
+      label: 'Movie Count',
+      data: Object.values(genreData),
+      backgroundColor: ['#6c63ff','#ff6584','#43c59e','#f6c90e','#ff8c42','#3ec6e0','#a463f2','#ff4757'],
+      borderRadius: 8,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.raw} movies` } }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#aaa' } },
+      y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#aaa' } }
+    }
+  }
+});
+</script>
+{% endblock %}
